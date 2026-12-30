@@ -1,0 +1,2155 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>桃園國際機場｜行李分類王</title>
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="apple-mobile-web-app-title" content="行李分類王">
+  <style>
+    /* ==========================================================================
+       1. 全域變數與基礎設定 (100% 離線系統字體與航空視覺配色)
+       ========================================================================== */
+    :root {
+      --navy-dark: #091e3a;
+      --navy-main: #0f2c59;
+      --sky-blue: #1d63b8;
+      --sky-light: #e8f2fc;
+      --amber: #f59e0b;
+      --amber-dark: #d97706;
+      --emerald: #10b981;
+      --emerald-dark: #059669;
+      --danger: #ef4444;
+      --danger-dark: #dc2626;
+      --white: #ffffff;
+      --slate-50: #f8fafc;
+      --slate-100: #f1f5f9;
+      --slate-200: #e2e8f0;
+      --slate-300: #cbd5e1;
+      --slate-400: #94a3b8;
+      --slate-500: #64748b;
+      --slate-600: #475569;
+      --slate-800: #1e293b;
+
+      --radius-lg: 18px;
+      --radius-md: 12px;
+      --shadow-card: 0 6px 18px rgba(9, 30, 58, 0.16);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang TC", "Microsoft JhengHei", "Noto Sans TC", sans-serif;
+      background-color: var(--navy-dark);
+      color: var(--slate-800);
+      touch-action: none;
+    }
+
+    /* 桃園機場深藍航空科技風背景 */
+    .app-bg {
+      position: fixed;
+      inset: 0;
+      background:
+        radial-gradient(circle at 15% 20%, rgba(29, 99, 184, 0.38) 0%, transparent 45%),
+        radial-gradient(circle at 85% 80%, rgba(245, 158, 11, 0.16) 0%, transparent 45%),
+        linear-gradient(135deg, #091e3a 0%, #10316b 55%, #16488c 100%);
+      z-index: 0;
+      overflow: hidden;
+    }
+
+    .app-bg::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(255, 255, 255, 0.035) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.035) 1px, transparent 1px);
+      background-size: 44px 44px;
+      pointer-events: none;
+    }
+
+    /* 畫面切換容器 */
+    .screen {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      width: 100%;
+      height: 100dvh;
+      display: none;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .screen.active {
+      display: flex;
+    }
+
+    /* ==========================================================================
+       2. 主畫面 (開始頁)
+       ========================================================================== */
+    #home-screen {
+      align-items: center;
+      justify-content: center;
+      padding:
+        max(20px, env(safe-area-inset-top))
+        max(28px, env(safe-area-inset-right))
+        max(20px, env(safe-area-inset-bottom))
+        max(28px, env(safe-area-inset-left));
+      gap: clamp(18px, 3vh, 32px);
+    }
+
+    .home-header {
+      text-align: center;
+      color: var(--white);
+      max-width: 860px;
+    }
+
+    .badge-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(245, 158, 11, 0.18);
+      border: 1.5px solid rgba(245, 158, 11, 0.65);
+      color: #fde68a;
+      padding: 6px 20px;
+      border-radius: 999px;
+      font-size: clamp(13px, 1.5vw, 17px);
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      margin-bottom: 14px;
+    }
+
+    .home-title {
+      font-size: clamp(32px, 4.6vw, 54px);
+      font-weight: 900;
+      letter-spacing: 0.05em;
+      line-height: 1.2;
+      text-shadow: 0 4px 18px rgba(0, 0, 0, 0.38);
+      margin-bottom: 10px;
+    }
+
+    .home-subtitle {
+      font-size: clamp(16px, 2vw, 22px);
+      color: #bfdbfe;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+    }
+
+    .home-card {
+      width: 100%;
+      max-width: 820px;
+      background: rgba(255, 255, 255, 0.96);
+      border-radius: 28px;
+      padding: clamp(22px, 3.4vh, 36px) clamp(24px, 3.6vw, 44px);
+      box-shadow: 0 18px 46px rgba(5, 16, 36, 0.42);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: clamp(16px, 2.5vh, 24px);
+      text-align: center;
+    }
+
+    .rule-text {
+      font-size: clamp(16px, 1.9vw, 21px);
+      color: var(--slate-600);
+      line-height: 1.6;
+      font-weight: 700;
+    }
+
+    .rule-bins-preview {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+      width: 100%;
+    }
+
+    .rule-bin-chip {
+      padding: 12px 10px;
+      border-radius: 16px;
+      font-size: clamp(15px, 1.7vw, 19px);
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      border: 2px solid transparent;
+    }
+
+    .chip-checked {
+      background: #eff6ff;
+      color: #1d4ed8;
+      border-color: #93c5fd;
+    }
+
+    .chip-carryon {
+      background: #ecfdf5;
+      color: #047857;
+      border-color: #6ee7b7;
+    }
+
+    .chip-prohibited {
+      background: #fef2f2;
+      color: #b91c1c;
+      border-color: #fca5a5;
+    }
+
+    .btn-start-game {
+      background: linear-gradient(135deg, #2563eb, #1d4ed8);
+      color: var(--white);
+      border: none;
+      border-radius: 999px;
+      padding: clamp(14px, 2vh, 18px) clamp(44px, 6vw, 68px);
+      font-size: clamp(20px, 2.4vw, 28px);
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      box-shadow: 0 10px 26px rgba(37, 99, 235, 0.42);
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .btn-start-game:active {
+      transform: scale(0.96);
+    }
+
+    /* ==========================================================================
+       3. 遊戲主畫面 (嚴格控制 100dvh 不捲動、不切邊)
+       ========================================================================== */
+    #game-screen {
+      padding:
+        max(10px, env(safe-area-inset-top))
+        max(16px, env(safe-area-inset-right))
+        max(10px, env(safe-area-inset-bottom))
+        max(16px, env(safe-area-inset-left));
+      gap: clamp(8px, 1.2vh, 12px);
+    }
+
+    /* 頂部資訊列 */
+    .game-topbar {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+      align-items: center;
+      gap: 10px;
+      background: rgba(255, 255, 255, 0.1);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 16px;
+      padding: 7px 14px;
+      flex-shrink: 0;
+    }
+
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .btn-icon-text {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(255, 255, 255, 0.14);
+      color: var(--white);
+      border: 1.5px solid rgba(255, 255, 255, 0.28);
+      border-radius: 12px;
+      padding: 6px 13px;
+      font-size: clamp(13px, 1.35vw, 16px);
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: background 0.15s, transform 0.12s;
+    }
+
+    .btn-icon-text:active {
+      transform: scale(0.95);
+      background: rgba(255, 255, 255, 0.26);
+    }
+
+    .game-title-badge {
+      color: #fde68a;
+      font-size: clamp(15px, 1.75vw, 21px);
+      font-weight: 900;
+      letter-spacing: 0.04em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .topbar-center {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      background: var(--white);
+      color: var(--navy-dark);
+      padding: 5px 16px;
+      border-radius: 999px;
+      font-size: clamp(14px, 1.65vw, 19px);
+      font-weight: 900;
+      font-variant-numeric: tabular-nums;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.22);
+      border: 2.5px solid var(--amber);
+      white-space: nowrap;
+    }
+
+    .status-pill.progress-pill {
+      border-color: #38bdf8;
+      background: #f0f9ff;
+      color: #0369a1;
+    }
+
+    .topbar-right {
+      display: flex;
+      justify-content: flex-end;
+      align-items: center;
+    }
+
+    /* 錯誤提示橫幅 */
+    .toast-banner {
+      position: fixed;
+      top: clamp(64px, 10vh, 86px);
+      left: 50%;
+      transform: translateX(-50%) translateY(-16px);
+      background: var(--danger);
+      color: var(--white);
+      padding: 11px 26px;
+      border-radius: 999px;
+      font-size: clamp(15px, 1.75vw, 20px);
+      font-weight: 800;
+      box-shadow: 0 10px 28px rgba(220, 38, 38, 0.45);
+      border: 2px solid #fecaca;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      opacity: 0;
+      pointer-events: none;
+      z-index: 40;
+      transition: opacity 0.22s ease, transform 0.22s ease;
+      white-space: nowrap;
+    }
+
+    .toast-banner.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* 遊戲主舞台 (上下兩區：物品圖卡區 + 三大分類框) */
+    .game-stage {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      gap: clamp(8px, 1.4vh, 13px);
+    }
+
+    .game-stage.shake {
+      animation: stageShake 0.45s cubic-bezier(.36,.07,.19,.97) both;
+    }
+
+    @keyframes stageShake {
+      10%, 90% { transform: translateX(-5px); }
+      20%, 80% { transform: translateX(7px); }
+      30%, 50%, 70% { transform: translateX(-9px); }
+      40%, 60% { transform: translateX(9px); }
+    }
+
+    /* ==========================================================================
+       4. 上方物品圖卡區 (2 列 × 3 欄)
+       ========================================================================== */
+    .pool-zone {
+      flex: 0 0 40%;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      grid-template-rows: repeat(2, minmax(0, 1fr));
+      gap: clamp(8px, 1.1vw, 14px);
+      padding: 8px;
+      border-radius: 20px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 2px dashed rgba(255, 255, 255, 0.16);
+      transition: background-color 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    .pool-zone.drop-hover {
+      background: rgba(56, 189, 248, 0.16);
+      border-color: #38bdf8;
+      box-shadow: inset 0 0 24px rgba(56, 189, 248, 0.25);
+    }
+
+    .pool-slot {
+      position: relative;
+      min-width: 0;
+      min-height: 0;
+      border-radius: var(--radius-lg);
+      display: flex;
+    }
+
+    .pool-slot.empty {
+      border: 2px dashed rgba(255, 255, 255, 0.22);
+      background: rgba(9, 30, 58, 0.26);
+      align-items: center;
+      justify-content: center;
+      color: rgba(255, 255, 255, 0.28);
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+    }
+
+    /* 實體圖卡樣式 */
+    .item-card {
+      width: 100%;
+      height: 100%;
+      min-width: 0;
+      min-height: 0;
+      background: var(--white);
+      border-radius: var(--radius-lg);
+      border: 3px solid rgba(255, 255, 255, 0.95);
+      box-shadow: var(--shadow-card);
+      padding: clamp(6px, 0.9vh, 10px) clamp(10px, 1.2vw, 14px);
+      display: flex;
+      align-items: center;
+      gap: clamp(8px, 1.1vw, 14px);
+      cursor: grab;
+      touch-action: none;
+      transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease;
+    }
+
+    .item-card:active {
+      cursor: grabbing;
+    }
+
+    .item-card.selected {
+      border-color: var(--amber);
+      background: #fffbeb;
+      box-shadow: 0 0 0 4px rgba(245, 158, 11, 0.45), var(--shadow-card);
+      transform: scale(1.02);
+    }
+
+    .item-card.dragging-source {
+      opacity: 0.35;
+      transform: scale(0.96);
+    }
+
+    /* 正方形圖片預留插槽 (56px-68px 響應式正方形) */
+    .card-img-slot {
+      position: relative;
+      height: 100%;
+      max-height: 68px;
+      min-height: 48px;
+      aspect-ratio: 1 / 1;
+      flex-shrink: 0;
+      border-radius: 12px;
+      background: #f1f5f9;
+      border: 2px dashed #cbd5e1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    .card-img-slot img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      padding: 4px;
+      display: block;
+    }
+
+    .card-img-slot.has-img {
+      background: var(--white);
+      border-style: solid;
+      border-color: var(--slate-200);
+    }
+
+    .card-img-fallback {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      height: 100%;
+      gap: 3px;
+      color: var(--slate-400);
+    }
+
+    .card-img-slot.is-fallback .card-img-fallback {
+      display: flex;
+    }
+
+    .fallback-code {
+      font-size: 9px;
+      font-weight: 800;
+      color: var(--slate-500);
+      letter-spacing: 0.04em;
+      line-height: 1;
+    }
+
+    /* 圖卡右側中英文名稱 */
+    .card-info {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 3px;
+    }
+
+    .card-zh {
+      font-size: clamp(15px, 1.75vw, 22px);
+      font-weight: 900;
+      color: var(--navy-dark);
+      line-height: 1.22;
+      word-break: keep-all;
+      overflow-wrap: break-word;
+    }
+
+    .card-en {
+      font-size: clamp(11px, 1.08vw, 13px);
+      font-weight: 700;
+      color: var(--slate-500);
+      line-height: 1.2;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* ==========================================================================
+       5. 下方三大分類框 (並排 3 欄，開放式 U 型容器造型)
+       ========================================================================== */
+    .bins-zone {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: clamp(10px, 1.4vw, 18px);
+    }
+
+    .bin-container {
+      min-width: 0;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      border-radius: 12px 12px 22px 22px;
+      background: rgba(255, 255, 255, 0.08);
+      border-left: 4px solid transparent;
+      border-right: 4px solid transparent;
+      border-bottom: 4px solid transparent;
+      border-top: 2px dashed rgba(255, 255, 255, 0.22);
+      overflow: hidden;
+      cursor: pointer;
+      transition: transform 0.16s ease, background-color 0.16s ease, box-shadow 0.16s ease;
+    }
+
+    .bin-container.bin-checked {
+      border-left-color: #3b82f6;
+      border-right-color: #3b82f6;
+      border-bottom-color: #3b82f6;
+      background: rgba(37, 99, 235, 0.14);
+    }
+
+    .bin-container.bin-carryon {
+      border-left-color: #10b981;
+      border-right-color: #10b981;
+      border-bottom-color: #10b981;
+      background: rgba(16, 185, 129, 0.14);
+    }
+
+    .bin-container.bin-prohibited {
+      border-left-color: #ef4444;
+      border-right-color: #ef4444;
+      border-bottom-color: #ef4444;
+      background: rgba(239, 68, 68, 0.14);
+    }
+
+    .bin-container.drop-hover {
+      transform: translateY(-4px);
+    }
+
+    .bin-container.bin-checked.drop-hover {
+      background: rgba(59, 130, 246, 0.3);
+      box-shadow: 0 0 0 4px rgba(96, 165, 250, 0.55), 0 12px 28px rgba(0, 0, 0, 0.3);
+    }
+
+    .bin-container.bin-carryon.drop-hover {
+      background: rgba(16, 185, 129, 0.3);
+      box-shadow: 0 0 0 4px rgba(52, 211, 153, 0.55), 0 12px 28px rgba(0, 0, 0, 0.3);
+    }
+
+    .bin-container.bin-prohibited.drop-hover {
+      background: rgba(239, 68, 68, 0.3);
+      box-shadow: 0 0 0 4px rgba(248, 113, 113, 0.55), 0 12px 28px rgba(0, 0, 0, 0.3);
+    }
+
+    /* 分類框內部放置區 (2 欄 × 3 列，最多可整齊容納 6 張迷你圖卡不溢出) */
+    .bin-items-area {
+      flex: 1;
+      min-height: 0;
+      padding: 8px;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-rows: repeat(3, minmax(0, 1fr));
+      gap: 6px;
+      align-content: start;
+      position: relative;
+    }
+
+    .bin-empty-hint {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: rgba(255, 255, 255, 0.36);
+      font-size: clamp(13px, 1.35vw, 16px);
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      pointer-events: none;
+    }
+
+    /* 分類框內的迷你圖卡 (含縮圖插槽 + 中文名稱 + 英文副標) */
+    .mini-card {
+      width: 100%;
+      height: 100%;
+      min-width: 0;
+      min-height: 0;
+      background: var(--white);
+      border-radius: 11px;
+      border: 2.5px solid rgba(255, 255, 255, 0.92);
+      box-shadow: 0 3px 8px rgba(9, 30, 58, 0.2);
+      padding: 4px 6px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      cursor: grab;
+      touch-action: none;
+      transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease, opacity 0.14s ease;
+    }
+
+    .mini-card.selected {
+      border-color: var(--amber);
+      background: #fffbeb;
+      box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.55);
+      transform: scale(1.03);
+      z-index: 3;
+    }
+
+    .mini-card.dragging-source {
+      opacity: 0.3;
+    }
+
+    .mini-img-slot {
+      height: 100%;
+      max-height: 36px;
+      min-height: 28px;
+      aspect-ratio: 1 / 1;
+      flex-shrink: 0;
+      border-radius: 7px;
+      background: #f1f5f9;
+      border: 1.5px dashed #cbd5e1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      color: var(--slate-400);
+    }
+
+    .mini-img-slot.has-img {
+      background: var(--white);
+      border-style: solid;
+      border-color: var(--slate-200);
+    }
+
+    .mini-img-slot img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      padding: 2px;
+    }
+
+    .mini-fallback-wrap {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      line-height: 1;
+    }
+
+    .mini-img-slot.is-fallback .mini-fallback-wrap {
+      display: flex;
+    }
+
+    .mini-fallback-num {
+      font-size: 8px;
+      font-weight: 800;
+      color: var(--slate-500);
+      margin-top: 1px;
+    }
+
+    .mini-card-info {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 1px;
+    }
+
+    .mini-card-zh {
+      font-size: clamp(11px, 1.18vw, 13.5px);
+      font-weight: 900;
+      color: var(--navy-dark);
+      line-height: 1.15;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .mini-card-en {
+      font-size: clamp(9px, 0.85vw, 10.5px);
+      font-weight: 700;
+      color: var(--slate-500);
+      line-height: 1.1;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* 分類框底部名稱標籤 */
+    .bin-label-bar {
+      flex-shrink: 0;
+      padding: clamp(7px, 1.1vh, 11px) 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      font-size: clamp(16px, 1.85vw, 22px);
+      font-weight: 900;
+      color: var(--white);
+      letter-spacing: 0.06em;
+    }
+
+    .bin-checked .bin-label-bar {
+      background: linear-gradient(135deg, #2563eb, #1d4ed8);
+    }
+
+    .bin-carryon .bin-label-bar {
+      background: linear-gradient(135deg, #10b981, #059669);
+    }
+
+    .bin-prohibited .bin-label-bar {
+      background: linear-gradient(135deg, #ef4444, #dc2626);
+    }
+
+    .bin-count-badge {
+      background: rgba(0, 0, 0, 0.24);
+      color: var(--white);
+      font-size: clamp(12px, 1.2vw, 14px);
+      font-weight: 800;
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* ==========================================================================
+       6. 底部按鈕列
+       ========================================================================== */
+    .game-footer {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: clamp(16px, 2.5vw, 32px);
+      flex-shrink: 0;
+      padding: 2px 0;
+    }
+
+    .btn-action {
+      min-width: clamp(150px, 19vw, 220px);
+      padding: clamp(9px, 1.3vh, 13px) clamp(22px, 2.8vw, 34px);
+      border-radius: 999px;
+      border: none;
+      font-size: clamp(16px, 1.75vw, 20px);
+      font-weight: 900;
+      letter-spacing: 0.06em;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      transition: transform 0.14s ease, opacity 0.2s ease, box-shadow 0.2s ease;
+      white-space: nowrap;
+    }
+
+    .btn-action:active:not(:disabled) {
+      transform: scale(0.96);
+    }
+
+    .btn-reset {
+      background: rgba(255, 255, 255, 0.16);
+      color: var(--white);
+      border: 2px solid rgba(255, 255, 255, 0.35);
+    }
+
+    .btn-reset:active {
+      background: rgba(255, 255, 255, 0.28);
+    }
+
+    .btn-submit {
+      background: linear-gradient(135deg, var(--emerald), var(--emerald-dark));
+      color: var(--white);
+      box-shadow: 0 8px 20px rgba(16, 185, 129, 0.45);
+    }
+
+    .btn-submit:disabled {
+      background: rgba(148, 163, 184, 0.38);
+      color: rgba(255, 255, 255, 0.6);
+      box-shadow: none;
+      cursor: not-allowed;
+    }
+
+    /* ==========================================================================
+       7. 拖曳跟隨浮動卡片 (Ghost Card)
+       ========================================================================== */
+    .drag-ghost {
+      position: fixed;
+      top: 0;
+      left: 0;
+      z-index: 100;
+      pointer-events: none;
+      width: 245px;
+      background: var(--white);
+      border-radius: 16px;
+      border: 3px solid var(--amber);
+      box-shadow: 0 18px 38px rgba(0, 0, 0, 0.45);
+      padding: 8px 12px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      transform: translate(-50%, -50%) scale(1.06) rotate(-1.5deg);
+    }
+
+    .drag-ghost .card-img-slot {
+      width: 52px;
+      height: 52px;
+      max-height: 52px;
+      min-height: 52px;
+    }
+
+    .drag-ghost .card-zh {
+      font-size: 16px;
+    }
+
+    .drag-ghost .card-en {
+      font-size: 11px;
+    }
+
+    /* ==========================================================================
+       8. 滿版華麗挑戰成功頁面 (拍照留念專用 + 工作人員低調返回鍵)
+       ========================================================================== */
+    .success-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding:
+        max(16px, env(safe-area-inset-top))
+        max(22px, env(safe-area-inset-right))
+        max(16px, env(safe-area-inset-bottom))
+        max(22px, env(safe-area-inset-left));
+      background:
+        radial-gradient(circle at 50% 42%, rgba(251, 191, 36, 0.22) 0%, transparent 55%),
+        radial-gradient(circle at 18% 18%, rgba(56, 189, 248, 0.25) 0%, transparent 45%),
+        linear-gradient(135deg, #06152b 0%, #0d2a56 50%, #143f7d 100%);
+      overflow: hidden;
+    }
+
+    .success-overlay.active {
+      display: flex;
+      animation: fadeIn 0.35s ease;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    @keyframes popIn {
+      from { transform: scale(0.86); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+
+    .success-sunburst {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 160vmax;
+      height: 160vmax;
+      transform: translate(-50%, -50%);
+      background: repeating-conic-gradient(
+        from 0deg,
+        rgba(253, 224, 71, 0.06) 0deg 10deg,
+        transparent 10deg 24deg
+      );
+      animation: spinSlow 36s linear infinite;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    @keyframes spinSlow {
+      from { transform: translate(-50%, -50%) rotate(0deg); }
+      to { transform: translate(-50%, -50%) rotate(360deg); }
+    }
+
+    #confetti-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    .success-frame {
+      position: relative;
+      z-index: 3;
+      width: 100%;
+      height: 100%;
+      max-width: 1120px;
+      max-height: 760px;
+      border-radius: 34px;
+      background: rgba(9, 30, 58, 0.56);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 3px solid rgba(251, 191, 36, 0.72);
+      box-shadow:
+        0 0 0 10px rgba(251, 191, 36, 0.12),
+        0 28px 70px rgba(0, 0, 0, 0.55),
+        inset 0 0 40px rgba(251, 191, 36, 0.12);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: clamp(20px, 3.6vh, 42px) clamp(22px, 3.6vw, 52px);
+      gap: clamp(10px, 2vh, 20px);
+      animation: popIn 0.45s cubic-bezier(0.18, 0.89, 0.32, 1.2);
+      overflow: hidden;
+    }
+
+    .success-frame::before {
+      content: "";
+      position: absolute;
+      inset: 12px;
+      border-radius: 24px;
+      border: 1.5px solid rgba(253, 224, 71, 0.35);
+      pointer-events: none;
+    }
+
+    .success-top-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 22px;
+      border-radius: 999px;
+      background: rgba(251, 191, 36, 0.16);
+      border: 1.5px solid rgba(253, 224, 71, 0.6);
+      color: #fef08a;
+      font-size: clamp(13px, 1.5vw, 19px);
+      font-weight: 800;
+      letter-spacing: 0.1em;
+    }
+
+    .success-emblem {
+      width: clamp(80px, 11.5vh, 124px);
+      height: clamp(80px, 11.5vh, 124px);
+      border-radius: 50%;
+      background: radial-gradient(circle at 30% 30%, #fef08a 0%, #f59e0b 55%, #b45309 100%);
+      box-shadow:
+        0 0 36px rgba(251, 191, 36, 0.65),
+        0 10px 24px rgba(0, 0, 0, 0.4),
+        inset 0 2px 6px rgba(255, 255, 255, 0.8);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #451a03;
+      animation: emblemGlow 2.4s ease-in-out infinite alternate;
+      flex-shrink: 0;
+    }
+
+    @keyframes emblemGlow {
+      from { transform: scale(1); box-shadow: 0 0 28px rgba(251, 191, 36, 0.55), 0 10px 24px rgba(0, 0, 0, 0.4); }
+      to { transform: scale(1.05); box-shadow: 0 0 48px rgba(253, 224, 71, 0.85), 0 12px 30px rgba(0, 0, 0, 0.45); }
+    }
+
+    .success-main-title {
+      font-size: clamp(42px, 6.8vw, 82px);
+      font-weight: 900;
+      letter-spacing: 0.1em;
+      line-height: 1.1;
+      background: linear-gradient(180deg, #ffffff 0%, #fef08a 42%, #f59e0b 85%, #d97706 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      filter: drop-shadow(0 6px 18px rgba(0, 0, 0, 0.45));
+    }
+
+    .success-stats-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+    }
+
+    .success-stat-pill {
+      background: rgba(255, 255, 255, 0.12);
+      border: 1.5px solid rgba(255, 255, 255, 0.3);
+      color: #ffffff;
+      padding: 9px 24px;
+      border-radius: 999px;
+      font-size: clamp(16px, 2vw, 24px);
+      font-weight: 800;
+      letter-spacing: 0.05em;
+    }
+
+    .success-rank-pill {
+      background: linear-gradient(135deg, #f59e0b, #d97706);
+      border: 1.5px solid #fef08a;
+      color: #ffffff;
+      padding: 9px 26px;
+      border-radius: 999px;
+      font-size: clamp(16px, 2vw, 24px);
+      font-weight: 900;
+      letter-spacing: 0.06em;
+      box-shadow: 0 6px 20px rgba(245, 158, 11, 0.45);
+    }
+
+    .success-prize-box {
+      max-width: 780px;
+      background: linear-gradient(135deg, rgba(254, 243, 199, 0.96), rgba(253, 230, 138, 0.96));
+      color: #78350f;
+      border: 3px solid #f59e0b;
+      border-radius: 22px;
+      padding: clamp(13px, 2vh, 20px) clamp(22px, 3.2vw, 38px);
+      font-size: clamp(17px, 2.1vw, 25px);
+      font-weight: 900;
+      line-height: 1.45;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+    }
+
+    .stamp-pass {
+      position: absolute;
+      right: clamp(20px, 3.5vw, 56px);
+      top: clamp(20px, 4vh, 44px);
+      width: clamp(92px, 11.5vw, 138px);
+      height: clamp(92px, 11.5vw, 138px);
+      border-radius: 50%;
+      border: 5px double rgba(251, 191, 36, 0.92);
+      background: rgba(185, 28, 28, 0.82);
+      color: #fef08a;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      transform: rotate(14deg);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+      pointer-events: none;
+      animation: stampSlam 0.55s cubic-bezier(0.22, 1.4, 0.36, 1) 0.25s both;
+    }
+
+    .stamp-pass-main {
+      font-size: clamp(22px, 2.6vw, 32px);
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      line-height: 1;
+    }
+
+    .stamp-pass-sub {
+      font-size: clamp(11px, 1.2vw, 14px);
+      font-weight: 800;
+      letter-spacing: 0.14em;
+      margin-top: 4px;
+      border-top: 1.5px solid rgba(254, 240, 138, 0.65);
+      padding-top: 4px;
+    }
+
+    @keyframes stampSlam {
+      0% { transform: scale(2.4) rotate(28deg); opacity: 0; }
+      70% { transform: scale(0.92) rotate(12deg); opacity: 1; }
+      100% { transform: scale(1) rotate(14deg); opacity: 1; }
+    }
+
+    /* 工作人員專用：與深藍背景同色系之低調返回鍵 */
+    .btn-staff-home {
+      position: fixed;
+      right: max(18px, env(safe-area-inset-right));
+      bottom: max(16px, env(safe-area-inset-bottom));
+      z-index: 70;
+      background: rgba(13, 42, 86, 0.45);
+      color: rgba(191, 219, 254, 0.22);
+      border: 1px solid rgba(191, 219, 254, 0.08);
+      border-radius: 12px;
+      padding: 10px 18px;
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      cursor: pointer;
+      transition: background 0.18s ease, color 0.18s ease;
+    }
+
+    .btn-staff-home:active {
+      background: rgba(255, 255, 255, 0.16);
+      color: rgba(255, 255, 255, 0.85);
+    }
+  </style>
+</head>
+<body>
+  <div class="app-bg"></div>
+
+  <!-- ========================================================================
+       畫面一：開始頁
+       ======================================================================== -->
+  <section id="home-screen" class="screen active">
+    <header class="home-header">
+      <div class="badge-pill">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M21 16v-2l-8-5V3.5c0-.83-.67-1.5-1.5-1.5S10 2.67 10 3.5V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"/>
+        </svg>
+        飛航安全教育扎根與文化交流體驗
+      </div>
+      <h1 class="home-title">桃園國際機場｜行李分類王</h1>
+      <p class="home-subtitle">隨機抽出 6 項物品・將物品放到對應的類別中</p>
+    </header>
+
+    <div class="home-card">
+      <p class="rule-text">
+        系統將從 24 項常見物品中隨機抽出 <strong>6 項物品</strong>，<br>
+        請將每項物品拖曳或點擊放入下方正確的分類框中，全數正確即可過關！
+      </p>
+
+      <div class="rule-bins-preview">
+        <div class="rule-bin-chip chip-checked">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="5" y="7" width="14" height="13" rx="2"/>
+            <path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2"/>
+            <path d="M9 20v2"/><path d="M15 20v2"/>
+          </svg>
+          必須托運
+        </div>
+        <div class="rule-bin-chip chip-carryon">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 10a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2Z"/>
+            <path d="M9 6V4a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2"/>
+            <path d="M8 21v-5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v5"/>
+          </svg>
+          必須隨身
+        </div>
+        <div class="rule-bin-chip chip-prohibited">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"/>
+            <line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/>
+          </svg>
+          禁止帶上飛機
+        </div>
+      </div>
+
+      <button type="button" class="btn-start-game" id="btn-start">
+        開始挑戰
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>
+        </svg>
+      </button>
+    </div>
+  </section>
+
+  <!-- ========================================================================
+       畫面二：遊戲主畫面
+       ======================================================================== -->
+  <section id="game-screen" class="screen">
+    <!-- 頂部資訊列 -->
+    <header class="game-topbar">
+      <div class="topbar-left">
+        <button type="button" class="btn-icon-text" id="btn-back-home">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="m15 18-6-6 6-6"/>
+          </svg>
+          主選單
+        </button>
+        <div class="game-title-badge">行李分類王</div>
+      </div>
+
+      <div class="topbar-center">
+        <div class="status-pill progress-pill">
+          已分類 <span id="progress-text">0 / 6</span>
+        </div>
+        <div class="status-pill" id="timer-pill">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="13" r="8"/>
+            <path d="M12 9v4l2 2"/>
+            <path d="M5 3 2 6"/>
+            <path d="m22 6-3-3"/>
+          </svg>
+          <span id="timer-text">00:00</span>
+        </div>
+      </div>
+
+      <div class="topbar-right">
+        <button type="button" class="btn-icon-text" id="btn-sound-toggle" aria-label="音效開關">
+          <svg id="icon-sound-on" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
+          </svg>
+          <svg id="icon-sound-off" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" style="display:none;">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+            <line x1="23" y1="9" x2="17" y2="15"/>
+            <line x1="17" y1="9" x2="23" y2="15"/>
+          </svg>
+          <span id="sound-label">音效開</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- 錯誤提示橫幅 -->
+    <div class="toast-banner" id="error-toast">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="10"/>
+        <line x1="12" y1="8" x2="12" y2="12"/>
+        <line x1="12" y1="16" x2="12.01" y2="16"/>
+      </svg>
+      <span>分類有誤，請重新調整後再送出！</span>
+    </div>
+
+    <!-- 主舞台：上方 2x3 物品區 + 下方三大分類框 -->
+    <main class="game-stage" id="game-stage">
+      <!-- 上方物品圖卡區 -->
+      <div class="pool-zone" id="pool-zone" data-dropzone="pool"></div>
+
+      <!-- 下方三大分類框 (左至右：必須托運、必須隨身、禁止帶上飛機) -->
+      <div class="bins-zone">
+        <!-- 左：必須托運 -->
+        <div class="bin-container bin-checked" data-dropzone="checked">
+          <div class="bin-items-area" id="bin-checked-items">
+            <div class="bin-empty-hint">拖曳或點擊放入此處</div>
+          </div>
+          <div class="bin-label-bar">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="5" y="7" width="14" height="13" rx="2"/>
+              <path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2"/>
+              <path d="M9 20v2"/><path d="M15 20v2"/>
+            </svg>
+            <span>必須托運</span>
+            <span class="bin-count-badge" id="count-checked">0</span>
+          </div>
+        </div>
+
+        <!-- 中：必須隨身 -->
+        <div class="bin-container bin-carryon" data-dropzone="carryon">
+          <div class="bin-items-area" id="bin-carryon-items">
+            <div class="bin-empty-hint">拖曳或點擊放入此處</div>
+          </div>
+          <div class="bin-label-bar">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4 10a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2Z"/>
+              <path d="M9 6V4a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2"/>
+              <path d="M8 21v-5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v5"/>
+            </svg>
+            <span>必須隨身</span>
+            <span class="bin-count-badge" id="count-carryon">0</span>
+          </div>
+        </div>
+
+        <!-- 右：禁止帶上飛機 -->
+        <div class="bin-container bin-prohibited" data-dropzone="prohibited">
+          <div class="bin-items-area" id="bin-prohibited-items">
+            <div class="bin-empty-hint">拖曳或點擊放入此處</div>
+          </div>
+          <div class="bin-label-bar">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10"/>
+              <line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/>
+            </svg>
+            <span>禁止帶上飛機</span>
+            <span class="bin-count-badge" id="count-prohibited">0</span>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- 底部按鈕列 -->
+    <footer class="game-footer">
+      <button type="button" class="btn-action btn-reset" id="btn-reset">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+          <path d="M3 3v5h5"/>
+        </svg>
+        全部重置
+      </button>
+
+      <button type="button" class="btn-action btn-submit" id="btn-submit" disabled>
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="20 6 9 17 4 12"/>
+        </svg>
+        送出答案
+      </button>
+    </footer>
+  </section>
+
+  <!-- ========================================================================
+       畫面三：滿版華麗挑戰成功頁 (拍照留念專用)
+       ======================================================================== -->
+  <div class="success-overlay" id="success-overlay">
+    <div class="success-sunburst"></div>
+    <canvas id="confetti-canvas"></canvas>
+
+    <div class="success-frame">
+      <div class="stamp-pass">
+        <span class="stamp-pass-main">PASS</span>
+        <span class="stamp-pass-sub">飛安認證</span>
+      </div>
+
+      <div class="success-top-tag">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M21 16v-2l-8-5V3.5c0-.83-.67-1.5-1.5-1.5S10 2.67 10 3.5V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"/>
+        </svg>
+        桃園國際機場｜飛航安全教育扎根與文化交流體驗
+      </div>
+
+      <div class="success-emblem">
+        <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/>
+          <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/>
+          <path d="M4 22h16"/>
+          <path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/>
+          <path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/>
+          <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/>
+        </svg>
+      </div>
+
+      <h2 class="success-main-title">挑戰成功！</h2>
+
+      <div class="success-stats-row">
+        <div class="success-stat-pill">行李分類王</div>
+        <div class="success-stat-pill" id="success-time-pill">完成時間：12 秒</div>
+        <div class="success-rank-pill" id="success-rank-pill">⚡ 極速安檢王</div>
+      </div>
+
+      <div class="success-prize-box">
+        恭喜完成挑戰！請與主視覺背板合照，即可獲得集章與紀念貼紙一枚！
+      </div>
+    </div>
+
+    <!-- 工作人員專用低調返回主畫面按鈕 -->
+    <button type="button" class="btn-staff-home" id="btn-staff-home">返回主畫面</button>
+  </div>
+
+  <script>
+    /* ========================================================================
+       1. 完整 24 項物品題庫 (100% 精確對齊名稱與英文副標，預留 images/01.png~24.png)
+       ======================================================================== */
+    const ITEM_BANK = [
+      // Category "prohibited" (禁止帶上飛機)
+      { id: 1,  name: "防風打火機",     en: "Windproof Lighter",        img: "images/01.png", category: "prohibited" },
+      { id: 2,  name: "防狼噴霧",       en: "Pepper Spray",             img: "images/02.png", category: "prohibited" },
+      { id: 3,  name: "罐裝瓦斯",       en: "Gas Canister",             img: "images/03.png", category: "prohibited" },
+      { id: 4,  name: "鞭炮與煙火",     en: "Firecrackers & Fireworks", img: "images/04.png", category: "prohibited" },
+      { id: 5,  name: "電擊棒",         en: "Stun Gun",                 img: "images/05.png", category: "prohibited" },
+      { id: 6,  name: "油漆與燃料",     en: "Paint & Fuel",             img: "images/06.png", category: "prohibited" },
+      { id: 7,  name: "腐蝕與氧化劑",   en: "Corrosives & Bleach",      img: "images/07.png", category: "prohibited" },
+      { id: 8,  name: "超大容量電池",   en: "Battery (>160Wh)",         img: "images/08.png", category: "prohibited" },
+
+      // Category "checked" (必須托運)
+      { id: 9,  name: "超過100ml液體",  en: "Liquids Over 100ml",       img: "images/09.png", category: "checked" },
+      { id: 10, name: "醬料與膏狀物",   en: "Pastes & Sauces",          img: "images/10.png", category: "checked" },
+      { id: 11, name: "美工刀",         en: "Utility Knife",            img: "images/11.png", category: "checked" },
+      { id: 12, name: "折疊刀與水果刀", en: "Knives",                   img: "images/12.png", category: "checked" },
+      { id: 13, name: "大型剪刀",       en: "Scissors (>6cm)",          img: "images/13.png", category: "checked" },
+      { id: 14, name: "尖銳金屬器具",   en: "Sharp Metal Items",        img: "images/14.png", category: "checked" },
+      { id: 15, name: "大量粉狀物",     en: "Powders (>350ml)",         img: "images/15.png", category: "checked" },
+      { id: 16, name: "酒類飲料",       en: "Alcohol (>100ml)",         img: "images/16.png", category: "checked" },
+
+      // Category "carryon" (必須隨身)
+      { id: 17, name: "行動電源",       en: "Power Bank",               img: "images/17.png", category: "carryon" },
+      { id: 18, name: "備用鋰電池",     en: "Spare Lithium Battery",    img: "images/18.png", category: "carryon" },
+      { id: 19, name: "傳統打火機",     en: "Regular Lighter",          img: "images/19.png", category: "carryon" },
+      { id: 20, name: "安全火柴",       en: "Safety Matches",           img: "images/20.png", category: "carryon" },
+      { id: 21, name: "藍牙耳機",       en: "Wireless Earbuds",         img: "images/21.png", category: "carryon" },
+      { id: 22, name: "手持充電風扇",   en: "Rechargeable Fan",         img: "images/22.png", category: "carryon" },
+      { id: 23, name: "充電式暖暖包",   en: "Electric Hand Warmer",     img: "images/23.png", category: "carryon" },
+      { id: 24, name: "行李箱鋰電池",   en: "Smart Luggage Battery",    img: "images/24.png", category: "carryon" }
+    ];
+
+    const ROUND_ITEM_COUNT = 6;
+
+    /* ========================================================================
+       2. 純 Web Audio API 合成音效 (完全離線)
+       ======================================================================== */
+    let audioCtx = null;
+    let soundEnabled = true;
+
+    function getAudioCtx() {
+      if (!soundEnabled) return null;
+      try {
+        if (!audioCtx) {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (Ctx) audioCtx = new Ctx();
+        }
+        if (audioCtx && audioCtx.state === "suspended") {
+          audioCtx.resume();
+        }
+        return audioCtx;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function playTone(freq, duration, type = "sine", volume = 0.14, delay = 0) {
+      const ctx = getAudioCtx();
+      if (!ctx) return;
+      try {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, ctx.currentTime + delay);
+        gain.gain.setValueAtTime(0.001, ctx.currentTime + delay);
+        gain.gain.exponentialRampToValueAtTime(volume, ctx.currentTime + delay + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + delay + duration);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(ctx.currentTime + delay);
+        osc.stop(ctx.currentTime + delay + duration + 0.02);
+      } catch (e) {}
+    }
+
+    function playPickSound() {
+      playTone(440, 0.08, "triangle", 0.11, 0);
+    }
+
+    function playDropSound() {
+      playTone(523.25, 0.1, "triangle", 0.14, 0);
+      playTone(659.25, 0.13, "triangle", 0.14, 0.05);
+    }
+
+    function playReturnSound() {
+      playTone(392, 0.1, "triangle", 0.12, 0);
+    }
+
+    function playErrorSound() {
+      playTone(220, 0.16, "sawtooth", 0.12, 0);
+      playTone(175, 0.24, "sawtooth", 0.12, 0.14);
+    }
+
+    function playSuccessSound() {
+      playTone(523.25, 0.14, "triangle", 0.16, 0);
+      playTone(659.25, 0.14, "triangle", 0.16, 0.1);
+      playTone(783.99, 0.16, "triangle", 0.16, 0.2);
+      playTone(1046.5, 0.38, "triangle", 0.18, 0.3);
+    }
+
+    /* ========================================================================
+       3. 遊戲狀態管理
+       ======================================================================== */
+    let roundItems = [];        // 本輪抽出的 6 個物品物件
+    let placements = new Map(); // Map<itemId, 'pool' | 'checked' | 'carryon' | 'prohibited'>
+    let selectedItemId = null;  // 目前點擊選取的物品 ID
+
+    let elapsedSeconds = 0;
+    let timerInterval = null;
+    let isGameActive = false;
+    let toastTimer = null;
+
+    // 拖曳狀態
+    let dragState = {
+      active: false,
+      isDragging: false,
+      pointerId: null,
+      itemId: null,
+      startX: 0,
+      startY: 0,
+      ghostEl: null,
+      sourceEl: null,
+      hoveredZone: null
+    };
+
+    /* ========================================================================
+       4. DOM 參照
+       ======================================================================== */
+    const homeScreen = document.getElementById("home-screen");
+    const gameScreen = document.getElementById("game-screen");
+    const gameStage = document.getElementById("game-stage");
+    const poolZone = document.getElementById("pool-zone");
+    const timerText = document.getElementById("timer-text");
+    const progressText = document.getElementById("progress-text");
+    const btnReset = document.getElementById("btn-reset");
+    const btnSubmit = document.getElementById("btn-submit");
+    const errorToast = document.getElementById("error-toast");
+
+    const binAreas = {
+      checked: document.getElementById("bin-checked-items"),
+      carryon: document.getElementById("bin-carryon-items"),
+      prohibited: document.getElementById("bin-prohibited-items")
+    };
+
+    const binCounts = {
+      checked: document.getElementById("count-checked"),
+      carryon: document.getElementById("count-carryon"),
+      prohibited: document.getElementById("count-prohibited")
+    };
+
+    const successOverlay = document.getElementById("success-overlay");
+    const successTimePill = document.getElementById("success-time-pill");
+    const successRankPill = document.getElementById("success-rank-pill");
+    const confettiCanvas = document.getElementById("confetti-canvas");
+
+    /* ========================================================================
+       5. 工具與抽題函式 (強制保證三個分類至少各抽 1 題)
+       ======================================================================== */
+    function shuffleArray(arr) {
+      const copy = arr.slice();
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function drawRoundItems() {
+      const categories = ["checked", "carryon", "prohibited"];
+      const picked = [];
+      const pickedIds = new Set();
+
+      // 1. 先從三個分類各隨機抽 1 題
+      categories.forEach(cat => {
+        const pool = ITEM_BANK.filter(item => item.category === cat);
+        const chosen = pool[Math.floor(Math.random() * pool.length)];
+        picked.push(chosen);
+        pickedIds.add(chosen.id);
+      });
+
+      // 2. 再從剩下 21 題中隨機抽 3 題
+      const remaining = shuffleArray(ITEM_BANK.filter(item => !pickedIds.has(item.id)));
+      picked.push(...remaining.slice(0, ROUND_ITEM_COUNT - picked.length));
+
+      // 3. 完全洗牌後回傳
+      return shuffleArray(picked);
+    }
+
+    function formatTime(sec) {
+      const m = String(Math.floor(sec / 60)).padStart(2, "0");
+      const s = String(sec % 60).padStart(2, "0");
+      return `${m}:${s}`;
+    }
+
+    function padTwo(num) {
+      return String(num).padStart(2, "0");
+    }
+
+    function showScreen(screenEl) {
+      homeScreen.classList.remove("active");
+      gameScreen.classList.remove("active");
+      screenEl.classList.add("active");
+    }
+
+    function hideErrorToast() {
+      if (toastTimer) clearTimeout(toastTimer);
+      errorToast.classList.remove("show");
+    }
+
+    function showErrorToast() {
+      hideErrorToast();
+      errorToast.classList.add("show");
+      toastTimer = setTimeout(() => {
+        errorToast.classList.remove("show");
+      }, 2400);
+    }
+
+    /* ========================================================================
+       6. 遊戲開始、重置與渲染 (含內建 SVG 圖片預留佔位框)
+       ======================================================================== */
+    function startGame() {
+      roundItems = drawRoundItems();
+      placements.clear();
+      roundItems.forEach(item => placements.set(item.id, "pool"));
+      selectedItemId = null;
+      cleanupDrag();
+      hideErrorToast();
+      closeSuccessOverlay();
+
+      showScreen(gameScreen);
+      renderAll();
+
+      // 啟動正向計時器
+      elapsedSeconds = 0;
+      timerText.textContent = formatTime(0);
+      isGameActive = true;
+      clearInterval(timerInterval);
+      timerInterval = setInterval(() => {
+        if (!isGameActive) return;
+        elapsedSeconds++;
+        timerText.textContent = formatTime(elapsedSeconds);
+      }, 1000);
+    }
+
+    function resetAllPlacements() {
+      if (!isGameActive) return;
+      roundItems.forEach(item => placements.set(item.id, "pool"));
+      selectedItemId = null;
+      hideErrorToast();
+      playReturnSound();
+      renderAll();
+    }
+
+    function createPlaceholderSvg(size) {
+      return `
+        <svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="3" width="18" height="18" rx="3"/>
+          <circle cx="8.5" cy="8.5" r="1.5"/>
+          <path d="m21 15-5-5L5 21"/>
+        </svg>`;
+    }
+
+    function createImageSlot(item, isMini) {
+      const slot = document.createElement("div");
+      slot.className = isMini ? "mini-img-slot" : "card-img-slot";
+
+      const img = document.createElement("img");
+      img.src = item.img;
+      img.alt = item.name;
+      img.draggable = false;
+
+      img.onload = () => {
+        slot.classList.add("has-img");
+        slot.classList.remove("is-fallback");
+      };
+
+      img.onerror = () => {
+        img.style.display = "none";
+        slot.classList.add("is-fallback");
+        slot.classList.remove("has-img");
+      };
+
+      slot.appendChild(img);
+
+      if (isMini) {
+        const wrap = document.createElement("div");
+        wrap.className = "mini-fallback-wrap";
+        wrap.innerHTML = `${createPlaceholderSvg(15)}<span class="mini-fallback-num">${padTwo(item.id)}</span>`;
+        slot.appendChild(wrap);
+      } else {
+        const fb = document.createElement("div");
+        fb.className = "card-img-fallback";
+        fb.innerHTML = `${createPlaceholderSvg(24)}<span class="fallback-code">IMG ${padTwo(item.id)}</span>`;
+        slot.appendChild(fb);
+      }
+
+      return slot;
+    }
+
+    function renderAll() {
+      // 1. 渲染上方 2x3 物品區
+      poolZone.innerHTML = "";
+      roundItems.forEach(item => {
+        const slotWrap = document.createElement("div");
+        slotWrap.className = "pool-slot";
+
+        if (placements.get(item.id) === "pool") {
+          const card = document.createElement("div");
+          card.className = "item-card";
+          if (selectedItemId === item.id) card.classList.add("selected");
+          card.dataset.itemId = String(item.id);
+
+          const imgSlot = createImageSlot(item, false);
+
+          const info = document.createElement("div");
+          info.className = "card-info";
+          const zh = document.createElement("div");
+          zh.className = "card-zh";
+          zh.textContent = item.name;
+          const en = document.createElement("div");
+          en.className = "card-en";
+          en.textContent = item.en;
+          info.appendChild(zh);
+          info.appendChild(en);
+
+          card.appendChild(imgSlot);
+          card.appendChild(info);
+          card.addEventListener("pointerdown", onCardPointerDown);
+          slotWrap.appendChild(card);
+        } else {
+          slotWrap.classList.add("empty");
+          slotWrap.textContent = "已分類";
+        }
+
+        poolZone.appendChild(slotWrap);
+      });
+
+      // 2. 渲染下方三大分類框
+      const counts = { checked: 0, carryon: 0, prohibited: 0 };
+      let totalPlaced = 0;
+
+      ["checked", "carryon", "prohibited"].forEach(cat => {
+        const area = binAreas[cat];
+        area.innerHTML = "";
+
+        const itemsInBin = roundItems.filter(item => placements.get(item.id) === cat);
+        counts[cat] = itemsInBin.length;
+        totalPlaced += itemsInBin.length;
+
+        if (itemsInBin.length === 0) {
+          const hint = document.createElement("div");
+          hint.className = "bin-empty-hint";
+          hint.textContent = "拖曳或點擊放入此處";
+          area.appendChild(hint);
+        } else {
+          itemsInBin.forEach(item => {
+            const mini = document.createElement("div");
+            mini.className = "mini-card";
+            if (selectedItemId === item.id) mini.classList.add("selected");
+            mini.dataset.itemId = String(item.id);
+
+            const imgSlot = createImageSlot(item, true);
+
+            const info = document.createElement("div");
+            info.className = "mini-card-info";
+            const zh = document.createElement("div");
+            zh.className = "mini-card-zh";
+            zh.textContent = item.name;
+            const en = document.createElement("div");
+            en.className = "mini-card-en";
+            en.textContent = item.en;
+            info.appendChild(zh);
+            info.appendChild(en);
+
+            mini.appendChild(imgSlot);
+            mini.appendChild(info);
+            mini.addEventListener("pointerdown", onCardPointerDown);
+            area.appendChild(mini);
+          });
+        }
+
+        binCounts[cat].textContent = String(counts[cat]);
+      });
+
+      // 3. 更新進度與送出按鈕狀態
+      progressText.textContent = `${totalPlaced} / ${ROUND_ITEM_COUNT}`;
+      btnSubmit.disabled = totalPlaced < ROUND_ITEM_COUNT;
+    }
+
+    /* ========================================================================
+       7. 無縫雙模式互動 (拖曳移動 + 點擊移動)
+       ======================================================================== */
+    function onCardPointerDown(e) {
+      if (!isGameActive) return;
+      if (e.pointerType === "mouse" && e.button !== 0) return;
+
+      e.stopPropagation();
+      e.preventDefault();
+
+      const cardEl = e.currentTarget;
+      const itemId = Number(cardEl.dataset.itemId);
+
+      dragState = {
+        active: true,
+        isDragging: false,
+        pointerId: e.pointerId,
+        itemId: itemId,
+        startX: e.clientX,
+        startY: e.clientY,
+        ghostEl: null,
+        sourceEl: cardEl,
+        hoveredZone: null
+      };
+    }
+
+    function createGhostElement(item, x, y) {
+      const ghost = document.createElement("div");
+      ghost.className = "drag-ghost";
+      ghost.style.left = `${x}px`;
+      ghost.style.top = `${y}px`;
+
+      const imgSlot = createImageSlot(item, false);
+      const info = document.createElement("div");
+      info.className = "card-info";
+      const zh = document.createElement("div");
+      zh.className = "card-zh";
+      zh.textContent = item.name;
+      const en = document.createElement("div");
+      en.className = "card-en";
+      en.textContent = item.en;
+      info.appendChild(zh);
+      info.appendChild(en);
+
+      ghost.appendChild(imgSlot);
+      ghost.appendChild(info);
+      document.body.appendChild(ghost);
+      return ghost;
+    }
+
+    function onWindowPointerMove(e) {
+      if (!dragState.active || e.pointerId !== dragState.pointerId || !isGameActive) return;
+
+      const dist = Math.hypot(e.clientX - dragState.startX, e.clientY - dragState.startY);
+
+      if (!dragState.isDragging && dist > 8) {
+        dragState.isDragging = true;
+        selectedItemId = null;
+        playPickSound();
+        if (dragState.sourceEl) {
+          dragState.sourceEl.classList.add("dragging-source");
+        }
+        const item = roundItems.find(it => it.id === dragState.itemId);
+        if (item) {
+          dragState.ghostEl = createGhostElement(item, e.clientX, e.clientY);
+        }
+      }
+
+      if (dragState.isDragging && dragState.ghostEl) {
+        e.preventDefault();
+        dragState.ghostEl.style.left = `${e.clientX}px`;
+        dragState.ghostEl.style.top = `${e.clientY}px`;
+        updateHoveredDropzone(e.clientX, e.clientY);
+      }
+    }
+
+    function onWindowPointerUp(e) {
+      if (!dragState.active || e.pointerId !== dragState.pointerId) return;
+
+      const wasDragging = dragState.isDragging;
+      const itemId = dragState.itemId;
+
+      if (isGameActive) {
+        if (wasDragging) {
+          const zone = findDropzoneAt(e.clientX, e.clientY);
+          cleanupDrag();
+          if (zone) {
+            moveItemToZone(itemId, zone.dataset.dropzone);
+          } else {
+            renderAll();
+          }
+        } else {
+          cleanupDrag();
+          handleCardClick(itemId);
+        }
+      } else {
+        cleanupDrag();
+      }
+    }
+
+    function cleanupDrag() {
+      if (dragState.ghostEl) {
+        dragState.ghostEl.remove();
+      }
+      if (dragState.sourceEl) {
+        dragState.sourceEl.classList.remove("dragging-source");
+      }
+      clearDropzoneHover();
+      dragState = {
+        active: false,
+        isDragging: false,
+        pointerId: null,
+        itemId: null,
+        startX: 0,
+        startY: 0,
+        ghostEl: null,
+        sourceEl: null,
+        hoveredZone: null
+      };
+    }
+
+    function findDropzoneAt(clientX, clientY) {
+      const el = document.elementFromPoint(clientX, clientY);
+      if (!el) return null;
+      return el.closest("[data-dropzone]");
+    }
+
+    function updateHoveredDropzone(clientX, clientY) {
+      const zone = findDropzoneAt(clientX, clientY);
+      if (dragState.hoveredZone !== zone) {
+        clearDropzoneHover();
+        if (zone) {
+          zone.classList.add("drop-hover");
+          dragState.hoveredZone = zone;
+        }
+      }
+    }
+
+    function clearDropzoneHover() {
+      if (dragState.hoveredZone) {
+        dragState.hoveredZone.classList.remove("drop-hover");
+        dragState.hoveredZone = null;
+      }
+    }
+
+    function handleCardClick(itemId) {
+      if (selectedItemId === itemId) {
+        selectedItemId = null;
+      } else {
+        selectedItemId = itemId;
+        playPickSound();
+      }
+      renderAll();
+    }
+
+    function moveItemToZone(itemId, targetZone) {
+      const prevZone = placements.get(itemId);
+      if (prevZone === targetZone) {
+        selectedItemId = null;
+        renderAll();
+        return;
+      }
+      placements.set(itemId, targetZone);
+      selectedItemId = null;
+      if (targetZone === "pool") {
+        playReturnSound();
+      } else {
+        playDropSound();
+      }
+      renderAll();
+    }
+
+    // 點擊分類框或上方物品區時，將已選取的卡片移入
+    document.querySelectorAll("[data-dropzone]").forEach(zoneEl => {
+      zoneEl.addEventListener("click", () => {
+        if (!isGameActive || selectedItemId === null) return;
+        moveItemToZone(selectedItemId, zoneEl.dataset.dropzone);
+      });
+    });
+
+    /* ========================================================================
+       8. 答案判定與滿版過關頁
+       ======================================================================== */
+    function checkAnswers() {
+      if (!isGameActive) return;
+
+      let allCorrect = true;
+      for (const item of roundItems) {
+        if (placements.get(item.id) !== item.category) {
+          allCorrect = false;
+          break;
+        }
+      }
+
+      if (allCorrect) {
+        handleSuccess();
+      } else {
+        playErrorSound();
+        showErrorToast();
+        gameStage.classList.remove("shake");
+        void gameStage.offsetWidth;
+        gameStage.classList.add("shake");
+      }
+    }
+
+    function handleSuccess() {
+      isGameActive = false;
+      clearInterval(timerInterval);
+      hideErrorToast();
+      cleanupDrag();
+      playSuccessSound();
+
+      const finalSec = Math.max(1, elapsedSeconds);
+      let rankText = "🛡️ 旅途守護者";
+      if (finalSec <= 15) {
+        rankText = "⚡ 極速安檢王";
+      } else if (finalSec <= 30) {
+        rankText = "✈️ 飛安達人";
+      }
+
+      successTimePill.textContent = `完成時間：${finalSec} 秒`;
+      successRankPill.textContent = rankText;
+
+      successOverlay.classList.add("active");
+      startCelebrationEffects();
+    }
+
+    function closeSuccessOverlay() {
+      successOverlay.classList.remove("active");
+      stopCelebrationEffects();
+    }
+
+    function returnToHome() {
+      isGameActive = false;
+      clearInterval(timerInterval);
+      hideErrorToast();
+      cleanupDrag();
+      closeSuccessOverlay();
+      showScreen(homeScreen);
+    }
+
+    /* ========================================================================
+       9. Canvas 離線煙火與金粉彩帶特效
+       ======================================================================== */
+    let confettiAnimId = null;
+    let particles = [];
+    const CONFETTI_COLORS = ["#fef08a", "#fbbf24", "#f59e0b", "#38bdf8", "#34d399", "#f472b6", "#ffffff"];
+
+    function resizeConfettiCanvas() {
+      confettiCanvas.width = successOverlay.clientWidth || window.innerWidth;
+      confettiCanvas.height = successOverlay.clientHeight || window.innerHeight;
+    }
+
+    function spawnFireworkBurst(cx, cy, count) {
+      for (let i = 0; i < count; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = 2.5 + Math.random() * 7.5;
+        particles.push({
+          x: cx,
+          y: cy,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - 1.5,
+          size: 5 + Math.random() * 7,
+          color: CONFETTI_COLORS[Math.floor(Math.random() * CONFETTI_COLORS.length)],
+          alpha: 1,
+          decay: 0.008 + Math.random() * 0.008,
+          gravity: 0.11,
+          rotation: Math.random() * Math.PI * 2,
+          rotSpeed: (Math.random() - 0.5) * 0.2,
+          shape: Math.random() > 0.4 ? "rect" : "circle"
+        });
+      }
+    }
+
+    function spawnAmbientGoldDust() {
+      particles.push({
+        x: Math.random() * confettiCanvas.width,
+        y: -12,
+        vx: (Math.random() - 0.5) * 1.2,
+        vy: 1.2 + Math.random() * 2.2,
+        size: 4 + Math.random() * 6,
+        color: CONFETTI_COLORS[Math.floor(Math.random() * 4)],
+        alpha: 0.85,
+        decay: 0.0022,
+        gravity: 0.01,
+        rotation: Math.random() * Math.PI * 2,
+        rotSpeed: (Math.random() - 0.5) * 0.08,
+        shape: Math.random() > 0.35 ? "rect" : "circle"
+      });
+    }
+
+    function startCelebrationEffects() {
+      stopCelebrationEffects();
+      resizeConfettiCanvas();
+      particles = [];
+
+      const w = confettiCanvas.width;
+      const h = confettiCanvas.height;
+
+      spawnFireworkBurst(w * 0.25, h * 0.32, 55);
+      spawnFireworkBurst(w * 0.75, h * 0.32, 55);
+      setTimeout(() => {
+        if (successOverlay.classList.contains("active")) {
+          spawnFireworkBurst(w * 0.5, h * 0.24, 65);
+        }
+      }, 320);
+
+      const ctx = confettiCanvas.getContext("2d");
+      let frameCount = 0;
+
+      function loop() {
+        ctx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+        frameCount++;
+
+        if (frameCount % 6 === 0 && particles.length < 180) {
+          spawnAmbientGoldDust();
+        }
+
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const p = particles[i];
+          p.x += p.vx;
+          p.y += p.vy;
+          p.vy += p.gravity;
+          p.vx *= 0.99;
+          p.rotation += p.rotSpeed;
+          p.alpha -= p.decay;
+
+          if (p.alpha <= 0 || p.y > confettiCanvas.height + 24) {
+            particles.splice(i, 1);
+            continue;
+          }
+
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, p.alpha);
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.rotation);
+          ctx.fillStyle = p.color;
+
+          if (p.shape === "rect") {
+            ctx.fillRect(-p.size / 2, -p.size * 0.35, p.size, p.size * 0.65);
+          } else {
+            ctx.beginPath();
+            ctx.arc(0, 0, p.size * 0.42, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.restore();
+        }
+
+        confettiAnimId = requestAnimationFrame(loop);
+      }
+
+      confettiAnimId = requestAnimationFrame(loop);
+    }
+
+    function stopCelebrationEffects() {
+      if (confettiAnimId) {
+        cancelAnimationFrame(confettiAnimId);
+        confettiAnimId = null;
+      }
+      particles = [];
+      const ctx = confettiCanvas.getContext("2d");
+      if (ctx) ctx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+    }
+
+    /* ========================================================================
+       10. 事件綁定
+       ======================================================================== */
+    document.getElementById("btn-start").addEventListener("click", startGame);
+    document.getElementById("btn-back-home").addEventListener("click", returnToHome);
+    btnReset.addEventListener("click", resetAllPlacements);
+    btnSubmit.addEventListener("click", checkAnswers);
+    document.getElementById("btn-staff-home").addEventListener("click", returnToHome);
+
+    document.getElementById("btn-sound-toggle").addEventListener("click", () => {
+      soundEnabled = !soundEnabled;
+      document.getElementById("icon-sound-on").style.display = soundEnabled ? "block" : "none";
+      document.getElementById("icon-sound-off").style.display = soundEnabled ? "none" : "block";
+      document.getElementById("sound-label").textContent = soundEnabled ? "音效開" : "已靜音";
+      if (soundEnabled) playTone(587.33, 0.1, "triangle", 0.12, 0);
+    });
+
+    window.addEventListener("pointermove", onWindowPointerMove, { passive: false });
+    window.addEventListener("pointerup", onWindowPointerUp);
+    window.addEventListener("pointercancel", onWindowPointerUp);
+
+    window.addEventListener("resize", () => {
+      if (successOverlay.classList.contains("active")) {
+        resizeConfettiCanvas();
+      }
+    });
+  </script>
+</body>
+</html>
